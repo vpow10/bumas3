@@ -60,7 +60,7 @@ def text_features(df):
 
 
 def photo_features(df):
-    C = {c: load_tok(c) for c in ["img", "flip", "blank", "shuf", "capT", "capR"]}
+    C = {c: load_tok(c) for c in ["img", "flip", "blank", "shuf", "capT", "capR", "imgR"]}
     rows = []
     for r in df[df.kind == "photo"].itertuples():
         a = {c: C[c][r.id] for c in C}
@@ -71,6 +71,33 @@ def photo_features(df):
         f |= pair_feats(a["img"], a["blank"], "IB")   # what the real image adds over a grey image
         f |= pair_feats(a["img"], a["shuf"], "IS")    # ... over an unrelated image
         f |= pair_feats(a["img"], a["capT"], "IT")    # ... over no image at all
+        f |= pair_feats(a["img"], a["imgR"], "IH")    # caption|image: target vs base LLM + target connector
         f["flip_gap"] = float(a["img"][:, LP].astype(np.float32).mean() - a["flip"][:, LP].astype(np.float32).mean())
         rows.append(f)
+    return pd.DataFrame(rows)
+
+
+def fsd_features(df):
+    """FSD: change of the per-token log-probs after the short fine-tune on known non-members.
+    d = log p_before - log p_after; non-members gain more from the fine-tune, so higher d = member."""
+    Tf, T = load_tok("Tf"), load_tok("T")
+    imgf, img, capTf, capT = load_tok("imgf"), load_tok("img"), load_tok("capTf"), load_tok("capT")
+    rows = []
+    for r in df.itertuples():
+        if r.kind == "text":
+            f = pair_feats(T[r.id], Tf[r.id], "FT")
+        else:
+            f = pair_feats(img[r.id], imgf[r.id], "FI") | pair_feats(capT[r.id], capTf[r.id], "FC")
+        rows.append({"id": r.id} | f)
+    return pd.DataFrame(rows)
+
+
+def domain_features(df):
+    """Target vs in-domain reference (base LLM LoRA-tuned on the other half of known, never on the scored record)."""
+    T, D = load_tok("T"), load_tok("D")
+    img, imgD = load_tok("img"), load_tok("imgD")
+    rows = []
+    for r in df.itertuples():
+        f = pair_feats(T[r.id], D[r.id], "TD") if r.kind == "text" else pair_feats(img[r.id], imgD[r.id], "ID")
+        rows.append({"id": r.id} | f)
     return pd.DataFrame(rows)

@@ -16,6 +16,10 @@ from bumas.metrics import tpr_at_fpr
 
 PATTERN_PRIOR = {"A": 0.2, "B": 0.05, "C": 0.95}
 C_REG = {"text": 0.1, "photo": 0.01}
+# photos: the full feature set is too noisy for ~250 members; a hand-picked set of the strongest calibrated ones
+PHOTO_COLS = ["IH_ratio", "IR_ratio", "CR_ratio", "I_mk50", "IS_ratio", "IB_ratio", "IH_diff"]
+# the in-domain reference helps named photographers (CV tpr5 0.14 -> 0.29) but not single web photos
+PHOTO_COLS_NAMED = PHOTO_COLS + ["ID_diff", "ID_ratio", "ID_dq75"]
 
 
 def logit(p):
@@ -25,21 +29,22 @@ def logit(p):
 def build(f, shrink):
     scores = []
     for kind in ["text", "photo"]:
-        cols = feature_cols(f, kind)
-        g = center_by_author(f[f.kind == kind], cols)
         for named in [False, True]:
+            cols = feature_cols(f, kind) if kind == "text" else PHOTO_COLS_NAMED if named else PHOTO_COLS
+            g = center_by_author(f[f.kind == kind], cols)
             s = g[g.named == named].copy()
             s["lg"] = oof_logits(s, cols, C=C_REG[kind])
-            k = s.split == "known"
+            k = (s.split == "known") & ~s.fsd_fit
+            train_prev = s.member[k].mean()
             print(f"{kind:5s} {'named ' if named else 'single'} OOF tpr5={tpr_at_fpr(s.lg[k], s.member[k]):.3f}")
-            t = s[~k].copy()
+            t = s[s.split == "test"].copy()
             if named:
-                prior_known = s.member[k].mean()
-                t["llr"] = t.lg - logit(prior_known)
+                t["llr"] = t.lg - logit(train_prev)
                 src = t.groupby("source").llr.sum() * shrink
                 t["score"] = t.pattern.map(lambda p: logit(PATTERN_PRIOR[p])) + t.source.map(src) + 1e-3 * t.lg
-            else:
-                t["score"] = t.lg
+            else:  # FSD fit records were all non-members: move the logits back to the full known prevalence
+                full_prev = s.member[s.split == "known"].mean()
+                t["score"] = t.lg - logit(train_prev) + logit(full_prev)
             scores.append(t[["id", "score", "kind", "named", "pattern"]])
     return pd.concat(scores)
 
