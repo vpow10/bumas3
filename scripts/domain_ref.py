@@ -2,10 +2,11 @@
 
 The base reference Qwen3-0.6B-Base does not know the style of the crawled data, so target-vs-base gains mostly
 measure the domain, not the record. Here we fine-tune the reference (base LLM + BUMAS-mini's vision encoder and
-connector) with LoRA for one epoch on half of the known records (2 folds), i.e. a model that saw the domain but not
-the scored record. Known records are scored by the fold model that did not see them, test records by both (mean).
+connector) with LoRA for one epoch on the known records outside one of K folds, i.e. a model that saw the domain but
+not the scored record. Known records are scored by the model that did not see them, test records by the mean of the
+first --test-models fold models (log-prob space).
 
-Output: cache/tok_D.pkl (texts) and cache/tok_imgD.pkl (caption | image), plus cache/domain_folds.csv.
+Output: cache/tok_D{tag}.pkl (texts) and cache/tok_imgD{tag}.pkl (caption | image), plus cache/domain_folds{tag}.csv.
 """
 import argparse
 import pickle
@@ -66,32 +67,36 @@ def main():
     ap.add_argument("--rank", type=int, default=64)
     ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--accum", type=int, default=8)
+    ap.add_argument("--folds", type=int, default=2)
+    ap.add_argument("--test-models", type=int, default=2, help="how many fold models score (and average) the test set")
+    ap.add_argument("--tag", default="", help="suffix of the output files, e.g. 4 for a 4-fold run")
     args = ap.parse_args()
 
     df = load_all()
     known = df[df.split == "known"].copy()
-    known["fold"] = np.random.default_rng(0).integers(0, 2, len(known))
-    known[["id", "fold"]].to_csv(CACHE / "domain_folds.csv", index=False)
+    known["fold"] = np.random.default_rng(0).integers(0, args.folds, len(known))
+    known[["id", "fold"]].to_csv(CACHE / f"domain_folds{args.tag}.csv", index=False)
     test = df[df.split == "test"]
 
-    out = {"D": {}, "imgD": {}}
-    for fold in (0, 1):
-        model = train_reference(known[known.fold == fold], args)
-        to_score = pd.concat([known[known.fold != fold], test])
+    out, n_test = {"D": {}, "imgD": {}}, {}
+    for fold in range(args.folds):
+        model = train_reference(known[known.fold != fold], args)
+        to_score = pd.concat([known[known.fold == fold]] + ([test] if fold < args.test_models else []))
         for r in tqdm(to_score.itertuples(), total=len(to_score), desc=f"score fold {fold}"):
             if r.kind == "text":
                 a, key = scoring.score_ids(model.llm, scoring.text_ids(model.tok, r.text)), "D"
             else:
                 x = openbumas.load_image(DATA / r.image)[None]
                 a, key = scoring.score_caption(model, r.caption, x), "imgD"
-            if r.split == "test":  # average the two fold models in log-prob space
+            if r.split == "test":  # running mean of the fold models in log-prob space
+                n = n_test[r.id] = n_test.get(r.id, 0) + 1
                 prev = out[key].get(r.id)
-                a = a if prev is None else ((prev.astype(np.float32) + a.astype(np.float32)) / 2).astype(np.float16)
+                a = a if prev is None else (prev.astype(np.float32) + (a.astype(np.float32) - prev) / n).astype(np.float16)
             out[key][r.id] = a
         del model
         torch.cuda.empty_cache()
     for c, d in out.items():
-        with open(CACHE / f"tok_{c}.pkl", "wb") as f:
+        with open(CACHE / f"tok_{c}{args.tag}.pkl", "wb") as f:
             pickle.dump(d, f)
 
 
