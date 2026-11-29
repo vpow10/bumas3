@@ -18,6 +18,8 @@ def main():
         out["fsd_fit"] = False
     if (CACHE / "tok_D.pkl").exists():
         out = out.merge(domain_features(df), on="id", how="left")
+    if (CACHE / "tok_D4.pkl").exists():   # 4-fold run: each reference saw 75% of known
+        out = out.merge(domain_features(df, "4"), on="id", how="left")
     out.to_parquet(CACHE / "features.parquet")
     print(out.shape)
 

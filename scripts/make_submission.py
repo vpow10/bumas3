@@ -22,6 +22,11 @@ PHOTO_COLS = ["IH_ratio", "IR_ratio", "CR_ratio", "I_mk50", "IS_ratio", "IB_rati
 PHOTO_COLS_NAMED = PHOTO_COLS + ["ID_diff", "ID_ratio", "ID_dq75"]
 
 
+def text_cols(f):
+    """All text features; the 4-fold in-domain reference (TD4) replaces the 2-fold one (TD), CV tpr5 0.875 -> 0.902."""
+    return [c for c in feature_cols(f, "text") if not c.startswith("TD_")]
+
+
 def logit(p):
     return np.log(p / (1 - p))
 
@@ -30,7 +35,7 @@ def build(f, shrink):
     scores = []
     for kind in ["text", "photo"]:
         for named in [False, True]:
-            cols = feature_cols(f, kind) if kind == "text" else PHOTO_COLS_NAMED if named else PHOTO_COLS
+            cols = text_cols(f) if kind == "text" else PHOTO_COLS_NAMED if named else PHOTO_COLS
             g = center_by_author(f[f.kind == kind], cols)
             s = g[g.named == named].copy()
             s["lg"] = oof_logits(s, cols, C=C_REG[kind])

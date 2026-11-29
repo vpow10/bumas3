@@ -7,7 +7,7 @@ import pandas as pd
 
 from bumas.data import CACHE
 
-LP, MU, SD = 0, 1, 2
+LP, MU, SD, ENT = 0, 1, 2, 3
 KS = (10, 20, 50)
 
 
@@ -44,6 +44,9 @@ def pair_feats(t, r, prefix):
     hard = lr <= np.percentile(lr, 20)          # tokens the base model found hard (HT-MIA style)
     f[f"{prefix}_dhard"] = float(d[hard].mean())
     f[f"{prefix}_dlow"] = low_mean(d, 20)        # tokens where fine-tuning helped least
+    # entropy-calibrated surprisal: log p minus its expectation under the model's own distribution
+    st, sr = lt + t[:, ENT].astype(np.float32), lr + r[:, ENT].astype(np.float32)
+    f[f"{prefix}_surp"] = float((st - sr).mean())
     return f
 
 
@@ -92,12 +95,12 @@ def fsd_features(df):
     return pd.DataFrame(rows)
 
 
-def domain_features(df):
+def domain_features(df, tag=""):
     """Target vs in-domain reference (base LLM LoRA-tuned on the other half of known, never on the scored record)."""
-    T, D = load_tok("T"), load_tok("D")
-    img, imgD = load_tok("img"), load_tok("imgD")
+    T, D = load_tok("T"), load_tok(f"D{tag}")
+    img, imgD = load_tok("img"), load_tok(f"imgD{tag}")
     rows = []
     for r in df.itertuples():
-        f = pair_feats(T[r.id], D[r.id], "TD") if r.kind == "text" else pair_feats(img[r.id], imgD[r.id], "ID")
+        f = pair_feats(T[r.id], D[r.id], f"TD{tag}") if r.kind == "text" else pair_feats(img[r.id], imgD[r.id], f"ID{tag}")
         rows.append({"id": r.id} | f)
     return pd.DataFrame(rows)
