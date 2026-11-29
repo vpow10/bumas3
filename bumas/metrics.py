@@ -24,6 +24,8 @@ def report(df: pd.DataFrame, cols, label="member", groups=None):
         for c in cols:
             v = g[c].to_numpy(float)
             ok = np.isfinite(v)
+            if g[label][ok].nunique() < 2:
+                continue
             rows.append({"group": key, "feature": c, "n": int(ok.sum()),
                          "auc": roc_auc_score(g[label][ok], v[ok]), "tpr5": tpr_at_fpr(v[ok], g[label][ok])})
     return pd.DataFrame(rows)
