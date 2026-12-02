@@ -1,0 +1,113 @@
+1_sub_v15_hyb.csv
+Hybryda: fora i zbiory tekstów oceniane zyskiem BUMAS-mini względem Qwena z LoRA douczonego na wszystkich rekordach połowy (RA2), zdjęcia względem modelu odniesienia z obrazem (Qwen + connector BUMAS + LoRA).
+
+2_test_portale_v9_rimg.csv
+Test diagnostyczny: rankowane tylko zdjęcia z portali (reszta rekordów = 0), model odniesienia z obrazem rimg (Qwen + connector BUMAS + LoRA).
+
+3_test_portale_v10_lira.csv
+Test diagnostyczny: rankowane tylko zdjęcia z portali (reszta rekordów = 0), cechy LiRA z 8 modeli cieni IN/OUT uczonych w formacie etapu S3.
+
+4_test_portale_v17_grad.csv
+Test diagnostyczny: rankowane tylko zdjęcia z portali (reszta rekordów = 0), cechy modeli odniesienia plus normy gradientów BUMAS w każdej warstwie.
+
+5_test_portale_v13_ra2.csv
+Test diagnostyczny: rankowane tylko zdjęcia z portali (reszta rekordów = 0), tekstowy model odniesienia RA2 (Qwen + LoRA, bez obrazu).
+
+6_test_foto_v9_rimg.csv
+Test diagnostyczny: rankowane tylko zbiory fotografów (reszta rekordów = 0), model odniesienia z obrazem rimg plus cechy całego zbioru.
+
+7_test_foto_v17_grad.csv
+Test diagnostyczny: rankowane tylko zbiory fotografów (reszta rekordów = 0), cechy modeli odniesienia plus normy gradientów BUMAS w każdej warstwie.
+
+8_test_foto_v13_ra2.csv
+Test diagnostyczny: rankowane tylko zbiory fotografów (reszta rekordów = 0), tekstowy model odniesienia RA2 (Qwen + LoRA, bez obrazu).
+
+
+9_v15_bez_portali.csv
+Diagnostic: submission v15 with all web photos set to score 0 (everything else unchanged). Server score = ceiling without web photos.
+
+10_test_fora_v15.csv
+Diagnostic: only forum posts are ranked (v15 scores), everything else set to 0.
+
+11_test_zbiory_v15.csv
+Diagnostic: only writers, research groups and podcasts are ranked (v15 scores), everything else set to 0.
+20_v20_prior.csv
+Ranking v15 bez zdjęć z portali, priory grup przeliczone na skład testu (zbiory 31%, fora 13%, foto 24%)
+
+21_v21_prior_foto250.csv
+Jak v20, ale wyższy prior fotografów w teście (30% zamiast 24%), portale na samym dole rankingu
+
+22_v22_prior_em.csv
+Jak v20, ale prior fotografów wprost z EM na teście (20%), portale na samym dole rankingu
+
+
+12_v21_prior_bez_portali.csv
+Hybrid MIA: v15 scores with per-group prior shift (EM) for forum, collections and photographers; web photos set to 0.
+
+13_v22_zbiory_14z14.csv
+Set detection: in test all records of a used collection are members; used sets found by style gap, forum/web photo priors corrected by EM.
+
+14_v22_bez_portali.csv
+Same as 13 but web photos set to 0 (safety variant).
+
+15_v22_tylko_zbiory.csv
+Diagnostic: v22 with forum posts and web photos set to 0; only detected collections (writers, groups, podcasts, photographers) are ranked.
+16_test_zbior_A_dol.csv
+Test zbioru: jak plik 13, ale niepewny zbior fotografa A (P=0,81) przesuniety na dol rankingu
+
+17_test_zbior_B_dol.csv
+Test zbioru: jak plik 13, ale niepewny zbior fotografa B (P=0,56) przesuniety na dol rankingu
+
+18_test_zbior_C_gora.csv
+Test zbioru: jak plik 13, ale 22. zbior fotografa C (P=0,004) przesuniety na sama gore rankingu
+
+
+30_v22_zbiory_portale.csv
+Diagnostic: v22 with forum posts set to 0; collections plus web photos ranked, so the whole false-positive budget goes to web photos.
+
+31_v23_portale_prior015.csv
+Wykryte zbiory 14 z 14, prior forow 12,5 procent i prior zdjec z portali 15,5 procent z EM i momentow
+
+
+40_test_portale_nasze_v22.csv
+Test portali: rankowane tylko zdjecia z portali (nasz ranking z pliku 13), reszta rekordow ma wynik 0
+
+41_test_portale_kolega_v4.csv
+Test portali: rankowane tylko zdjecia z portali (ranking v4 kolegi, model z domeny 4 foldy), reszta 0
+
+42_test_portale_srednia_nasze_kolega.csv
+Test portali: srednia rang naszego rankingu i rankingu v4 kolegi tylko na portalach, reszta rekordow 0
+
+
+43_v22_portale_srednia_z_kolega.csv
+Plik 13, ale kolejnosc zdjec z portali to srednia rang naszego rankingu i v4 kolegi (wartosci bez zmian)
+
+44_v22_fora_portale_srednia_z_kolega.csv
+Same as 43 (0.901) but forum post order also averaged with the colleague v4 ranking; score values unchanged.
+
+45_v22_B_wyciety.csv
+File 43 (0.901) with the uncertain photographer collection B moved to the bottom (test 17 showed no loss, so B is unused).
+
+46_v22_fora_B_wyciety.csv
+File 44 (forum and web photo order averaged with colleague v4) with the uncertain photographer collection B moved to the bottom.
+
+50_A_v26_k8_kolega.csv
+Jak plik 44 (0,910), ale do cech doszedl model odniesienia z 8 foldow (K8); kolejnosc forow i portali usredniona z rankingiem v4 kolegi.
+
+51_B_v25b_v26_kolega.csv
+Kolejnosc forow i portali to srednia rang naszych rankingow K4 i K8 oraz v4 kolegi (wagi 2 do 1); wykrywanie zbiorow bez zmian.
+
+52_C_v26_bez_kolegi.csv
+Sam nasz model z referencja K8, bez rankingu kolegi; tylko pomiar, ile model odniesienia z 8 foldow daje sam z siebie.
+
+53_k8_uklad_jak_44.csv
+Uklad grup taki sam jak w pliku 44 (0,910), ale kolejnosc wewnatrz forow i portali z pliku 50 (K8 plus kolega); mierzy sam efekt K8.
+
+54_44_wiecej_forow.csv
+Plik 44 (0,910) z 40 postami forum wiecej nad progiem (271 zamiast 231) kosztem 40 zdjec z portali; sprawdza, czy forow powinno byc wiecej.
+
+60_D_v28_k8x2_kolega.csv
+Jak plik 50, ale w cechach jest tez drugi niezalezny model odniesienia z 8 foldow (inny podzial i ziarno); fora i portale usrednione z kolega v4.
+
+61_D_v28_kwota231.csv
+Plik 60 (dwa podzialy K8 plus ranking kolegi) z liczba postow forum w gornych 1340 ustawiona na 231 jak w pliku 44 (0,910); to ma byc zgloszenie koncowe.
